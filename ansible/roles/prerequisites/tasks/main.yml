@@ -1,0 +1,53 @@
+- name: Install prerequisites
+  block:
+    - name: Install python pip
+      apt:
+        name: python3-pip
+        state: present
+        update_cache: yes
+      become: true
+    - name: Install Python dependencies using apt
+      apt:
+        name:
+          - python3-yaml
+          - python3-jsonpatch
+          - python3-kubernetes
+        state: present
+        update_cache: yes
+      become: true
+    - name: Install Ansible Kubernetes collection
+      ansible.builtin.command:
+        cmd: ansible-galaxy collection install kubernetes.core
+      become: false
+      ignore_errors: true
+- name: Install kubectl
+  get_url:
+    url: "https://dl.k8s.io/release/v1.28.0/bin/linux/amd64/kubectl"
+    dest: /usr/local/bin/kubectl
+    mode: '0755'
+    owner: root
+    group: root
+  become: true
+
+- name: Install Helm
+  block:
+    - name: Download Helm installation script
+      get_url:
+        url: https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+        dest: /tmp/get_helm.sh
+        mode: '0755'
+
+    - name: Install Helm
+      shell: /tmp/get_helm.sh
+      become: true
+
+    - name: Verify Helm installation
+      command: helm version --short
+      register: helm_version
+      changed_when: false
+
+    - name: Display Helm version
+      debug:
+        msg: "Helm installed: {{ helm_version.stdout }}"
+
+        

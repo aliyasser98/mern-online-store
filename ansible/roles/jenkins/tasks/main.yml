@@ -1,0 +1,101 @@
+- name: Install Java (Debian)
+  apt:
+    name: openjdk-17-jdk
+    state: present
+    update_cache: yes
+  become: true
+
+- name: Add Jenkins repo key
+  get_url:
+    url: https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key
+    dest: /usr/share/keyrings/jenkins-keyring.asc
+  become: true
+
+- name: Add Jenkins repository  
+  apt_repository:
+    repo: deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/
+    state: present
+  become: true
+
+- name: Install Jenkins
+  apt:
+    name: jenkins
+    state: present
+    update_cache: yes
+  become: true
+
+- name: Ensure Jenkins is started and enabled
+  systemd:
+    name: jenkins
+    state: started
+    enabled: yes
+  become: true
+
+- name: Read Admin Password
+  shell: cat /var/lib/jenkins/secrets/initialAdminPassword
+  register: jenkins_admin_password
+  become: true
+
+
+- name: unlock and add admin user
+  jenkins_script:
+    script: |
+      import jenkins.model.*
+      import hudson.security.*
+      def instance = Jenkins.getInstance()
+      def hudsonRealm = new HudsonPrivateSecurityRealm(false)
+      hudsonRealm.createAccount('admin', 'admin123')  # Change password as needed
+      instance.setSecurityRealm(hudsonRealm)
+      def strategy = new FullControlOnceLoggedInAuthorizationStrategy()
+      strategy.setAllowAnonymousRead(false)
+      instance.setAuthorizationStrategy(strategy)
+      instance.save()
+    user: admin
+    password: "{{ jenkins_admin_password.stdout }}"
+  register: unlock_result
+  until: unlock_result is succeeded
+  retries: 10
+  delay: 10
+
+- name: Complete setup wizard
+  jenkins_script:
+    script: |
+      import jenkins.model.*
+      def instance = Jenkins.getInstance()
+      instance.setInstallState(InstallState.INITIAL_SETUP_COMPLETED)
+      instance.save()
+    user: admin
+    password: "{{ jenkins_admin_password.stdout }}"
+  when: unlock_result is succeeded
+
+- name: Install plugins
+  jenkins_plugin:
+    name: "{{ item }}"
+    state: present
+    url_username: admin
+    url_password: "{{ jenkins_admin_password.stdout }}"
+  with_items:
+    - git
+    - pipeline
+    - github
+    - docker-plugin
+    - slack
+    - ssh-agent
+    - credentials-binding
+    - docker-workflow
+    - aws-credentials  
+    - multibranch-scan-webhook-trigger
+    - multibranch-build-strategy-extension
+  when: unlock_result is succeeded
+  retries: 5
+  delay: 15
+
+
+
+- name: Restart Jenkins Service to apply all changes
+  systemd:
+    name: jenkins
+    state: restarted
+    enabled: yes
+  become: true
+  when: unlock_result is succeeded

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Backend Landing</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        padding: 50px;
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+
+        background: linear-gradient(270deg, #ff6b6b, #f7d794, #34ace0, #33d9b2, #706fd3);
+        background-size: 1000% 1000%;
+        animation: gradientBG 20s ease infinite;
+        color: white;
+      }
+
+      h1 {
+        color: #fff;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+        font-size: 2.5rem;
+      }
+
+      p {
+        color: #f0f0f0;
+        font-size: 1.2rem;
+      }
+
+      code {
+        background: rgba(255,255,255,0.2);
+        padding: 4px 8px;
+        border-radius: 5px;
+        color: #fff;
+      }
+
+      @keyframes gradientBG {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🚀 Backend API Server</h1>
+    <p>Welcome! This is the backend. Use <code>/api/*</code> for APIs.</p>
+  </body>
+</html>

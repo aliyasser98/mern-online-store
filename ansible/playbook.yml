@@ -1,0 +1,32 @@
+- name: Cloud_Watch_Agent
+  become: true
+  hosts: all
+  roles:
+    - cloud_watch_agent
+- name: Install_AWS_CLI
+  become: true
+  hosts: all
+  roles:
+    - aws_cli
+- name: Install Jenkins
+  hosts: all
+  become: true
+  roles:
+    - jenkins
+- name: Docker_Installation
+  become: true
+  hosts: all
+  roles:
+    - docker
+- name: Install Trivy via Ansible Role
+  hosts: all
+  become: true
+  roles:
+    - trivy
+- name: Setup EKS with Helm, ArgoCD, and Ingress
+  hosts: all
+  become: true
+  gather_facts: true
+  roles:
+    - prerequisites
+  

@@ -1,0 +1,69 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-job
+  namespace: ecommerce
+  labels:
+    app: seed-job
+spec:
+  template:
+    metadata:
+      labels:
+        app: seed-job
+    spec:
+      containers:
+        - name: seed
+          image: public.ecr.aws/p0c5u5r0/dev-backend-repo:latest
+          imagePullPolicy: Always
+          command: ["node", "seed.js"]
+          env:
+            - name: MONGODB_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: amazona-config
+                  key: MONGODB_URL
+            - name: JWT_SECRET
+              valueFrom:
+                configMapKeyRef:
+                  name: amazona-config
+                  key: JWT_SECRET
+            - name: PAYPAL_CLIENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: amazona-config
+                  key: PAYPAL_CLIENT_ID
+            - name: AWS_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: amazona-config
+                  key: AWS_REGION
+            - name: AWS_BUCKET_NAME
+              valueFrom:  
+                configMapKeyRef:
+                  name: amazona-config
+                  key: AWS_BUCKET_NAME
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: amazona-secrets
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: amazona-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+      restartPolicy: OnFailure
+      initContainers:
+        - name: wait-for-mongodb
+          image: busybox
+          command: ['sh', '-c', 'until nc -z mongodb 27017; do echo waiting for mongodb; sleep 5; done;']
+  backoffLimit: 4
+  completions: 1
+  parallelism: 1

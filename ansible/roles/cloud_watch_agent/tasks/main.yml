@@ -1,0 +1,22 @@
+- name: Update_cache
+  apt:
+    update_cache: yes
+- name: Install_Cloud_Watch_Agent
+  get_url:
+    url: https://s3.amazonaws.com/amazoncloudwatch-agent/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+    dest: /tmp/amazon-cloudwatch-agent.deb
+- name: Install CloudWatch Agent
+  apt:
+    deb: /tmp/amazon-cloudwatch-agent.deb
+    state: present
+- name: Creating Log file
+  file:
+    path: /home/ubuntu/logfile.log
+    state: touch
+    mode: '0644'
+- name: Copying Config file
+  copy:
+    src: files/config.json
+    dest: /opt/aws/amazon-cloudwatch-agent/bin/config.json
+- name: Start_Cloud_Watch_Agent
+  command: /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/bin/config.json -s

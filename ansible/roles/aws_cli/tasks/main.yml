@@ -1,0 +1,40 @@
+- name: Install unzip on Debian
+  ansible.builtin.apt:
+    name: unzip
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+
+
+- name: Download AWS CLI v2 package
+  ansible.builtin.get_url:
+    url: https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+    dest: /tmp/awscliv2.zip
+    mode: '0644'
+  when: ansible_os_family in ["Debian", "RedHat"]
+
+- name: Unzip AWS CLI v2 package
+  ansible.builtin.unarchive:
+    src: /tmp/awscliv2.zip
+    dest: /tmp/
+    remote_src: yes
+  when: ansible_os_family in ["Debian", "RedHat"]
+
+- name: Install AWS CLI v2
+  ansible.builtin.command: /tmp/aws/install
+  args:
+    creates: /usr/local/bin/aws
+  when: ansible_os_family in ["Debian", "RedHat"]
+
+- name: Create symlink for aws command
+  ansible.builtin.file:
+    src: /usr/local/bin/aws
+    dest: /usr/bin/aws
+    state: link
+  when: ansible_os_family in ["Debian", "RedHat"]
+
+- name: Verify AWS CLI installation
+  ansible.builtin.command: aws --version
+  register: aws_cli_version
+
+
